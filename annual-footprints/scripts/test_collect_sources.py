@@ -12,6 +12,10 @@ class FakeRunner:
     def __init__(self, answers): self.answers=list(answers);self.calls=[]
     def wx(self,args,account=None,**kwargs):
         self.calls.append(('wx',args,account));return self.answers.pop(0)
+    def invoke(self,group,args,**kwargs):
+        self.calls.append((group,args));answer=self.answers.pop(0)
+        if isinstance(answer,Exception):raise answer
+        return answer
     def web(self,platform,args,**kwargs):
         self.calls.append((platform,args));answer=self.answers.pop(0)
         if isinstance(answer,Exception):raise answer
@@ -147,6 +151,56 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(first['media_available'],1);self.assertEqual(first['media_attempted'],1)
         second=self.collect(Provider(),media=True,media_budget=1)
         self.assertEqual(second['media_available'],2)
+    def test_discovery_deduplicates_repeated_own_navigation(self):
+        class Runner:
+            def __init__(self):self.closed=False
+            def invoke(inner,group,args,**kwargs):
+                if args[1]=='eval':return ['https://www.xiaohongshu.com/user/profile/self?tracking=strip']*4
+                if args[1]=='close':inner.closed=True
+                return {}
+        runner=Runner();self.assertEqual(c.discover_xhs_profile(runner),'https://www.xiaohongshu.com/user/profile/self');self.assertTrue(runner.closed)
+    def test_discovery_never_guesses_between_distinct_accounts(self):
+        class Runner:
+            def __init__(self):self.closed=False
+            def invoke(inner,group,args,**kwargs):
+                if args[1]=='eval':return ['https://www.xiaohongshu.com/user/profile/a','https://www.xiaohongshu.com/user/profile/b']
+                if args[1]=='close':inner.closed=True
+                return {}
+        runner=Runner()
+        with self.assertRaises(c.IntakeError) as error:c.discover_xhs_profile(runner)
+        self.assertEqual(error.exception.state,'ambiguous_account');self.assertTrue(runner.closed)
+    def test_discovery_rejects_wrong_host_and_releases_lease(self):
+        class Runner:
+            def __init__(self):self.closed=False
+            def invoke(inner,group,args,**kwargs):
+                if args[1]=='eval':return ['https://example.com/user/profile/self']
+                if args[1]=='close':inner.closed=True
+                return {}
+        runner=Runner()
+        with self.assertRaises(c.IntakeError):c.discover_xhs_profile(runner)
+        self.assertTrue(runner.closed)
+    def test_missing_metrics_does_not_discard_visible_own_note_body(self):
+        runner=FakeRunner([[{'id':'ownnote','url':'https://www.xiaohongshu.com/explore/ownnote?xsec_token=SECRET'}],c.IntakeError('metrics_unavailable','Counts not loaded'),{}, {'id':'ownnote','text':'Visible own text'},{}])
+        provider=c.WebProvider(runner,'xiaohongshu',{'id':'self','own_profile_url':'https://www.xiaohongshu.com/user/profile/self'})
+        records=[c.record('xiaohongshu','self','ownnote',coverage='title_only')]
+        provider.enrich(records)
+        self.assertEqual(records[0]['text'],'Visible own text');self.assertEqual(records[0]['text_coverage'],'body')
+        self.assertNotIn('SECRET',json.dumps(records));self.assertEqual(runner.calls[-1][1][1],'close')
+    def test_note_fallback_rejects_a_different_post_and_closes_session(self):
+        runner=FakeRunner([{}, {'id':'other','text':'Foreign text'},{}])
+        with self.assertRaises(c.IntakeError):c.read_xhs_note_body(runner,'https://www.xiaohongshu.com/explore/own','own')
+        self.assertEqual(runner.calls[-1][1][1],'close')
+    def test_security_block_is_not_a_metrics_failure(self):
+        self.assertEqual(c.classify('COUNTS_NOT_LOADED'),'metrics_unavailable')
+        self.assertEqual(c.classify('SECURITY_BLOCK'),'rate_limited')
+    def test_unchanged_enrichment_is_reused_after_refresh(self):
+        class Provider:
+            def page(inner,cursor,size):return [self.row()],None,True,{}
+            def enrich(inner,records):
+                for row in records:row.update(text='Same enriched text',text_coverage='body')
+        self.collect(Provider())
+        report=self.collect(Provider(),restart=True)
+        self.assertEqual(report['stats']['updated'],0);self.assertEqual(report['stats']['reused'],1)
     def test_private_file_permissions(self):
         c.save(self.path/'data.json',{'safe':True})
         if c.os.name!='nt':self.assertEqual((self.path/'data.json').stat().st_mode & 0o777,0o600)

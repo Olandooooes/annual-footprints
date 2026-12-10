@@ -23,6 +23,8 @@ if 'accounts' in args:
 if 'moments' in args:
  emit({'items':[{'id':'101','author':'wxself','createdAt':1770000000,'text':'Synthetic walk with friends','comments':[{'text':'DO NOT RETAIN'}]}],'next':None});sys.exit()
 site,command=args[:2]
+if site=='browser':
+ emit(['https://www.xiaohongshu.com/user/profile/self']*4 if command=='eval' else {});sys.exit()
 if command=='whoami':
  emit({'logged_in':True,'username':'Fictional owner',**({} if site=='xiaohongshu' else {'id':'123'})});sys.exit()
 if command=='creator-notes':emit([{'id':'note1','title':'Synthetic note','date':'2026年02月03日 12:00'}])
@@ -42,7 +44,7 @@ else:sys.exit(1)
                 return json.loads(result.stdout)
             run('init','--year','2026','--as-of','2026-12-09','--timezone','Asia/Shanghai')
             for platform in ['wechat','xiaohongshu','douyin','bilibili']:
-                options=['--profile','profile'] if platform=='wechat' else ['--own-profile-url','https://www.xiaohongshu.com/user/profile/self'] if platform=='xiaohongshu' else []
+                options=['--profile','profile'] if platform=='wechat' else []
                 run('authorize',platform,*options,'--confirmed-owner')
                 report=run('collect',platform,'--pages','2','--page-size','20')
                 self.assertEqual(report['records'],1)

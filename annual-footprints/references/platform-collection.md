@@ -11,7 +11,7 @@ python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' doctor
 
 年份、截至日和时区取本次用户信息，示例日期不要照抄。已初始化目录直接复用，不重复 init。`doctor --offline` 只看环境，不联络本地服务。普通 doctor 会探测现有微信 Profile 与浏览器桥，不读取聊天或他人动态。
 
-机器状态包括 `needs_setup`、`needs_node`、`needs_daemon`、`needs_browser_bridge`、`needs_account`、`needs_login`、`account_mismatch`、`rate_limited`、`timeout`。不要把可执行文件存在视为账号已接通。错误日志不复制第三方原始响应、cookie 或 token。
+机器状态包括 `needs_setup`、`needs_node`、`needs_daemon`、`needs_browser_bridge`、`needs_account`、`needs_login`、`account_mismatch`、`rate_limited`、`timeout`、`needs_profile_url`、`ambiguous_account`。不要把可执行文件存在视为账号已接通。错误日志不复制第三方原始响应、cookie 或 token。
 
 ## 必要依赖
 
@@ -60,10 +60,10 @@ python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' login xiaohong
 
 把平台名换成 `douyin` 或 `bilibili` 即可；login 打开对应网站并等待本人扫码/登录，超时后保留会话、稍后再试。Agent 使用宿主浏览器时，必须遵循其用户接管机制；CLI 打开的浏览器窗口由用户直接完成登录。遇验证码或风控停止本平台，不绕过，继续其他来源。
 
-小红书 whoami 没有稳定用户 ID，必须再提供本人确认的主页 URL。程序将创作者笔记 ID 与该主页交叉核对，再读取匹配笔记的全文；导航用的签名链接只留内存，不写入导出。
+小红书 whoami 没有稳定用户 ID。程序会自动读取已登录网页侧栏“我”的本人主页链接，并将创作者笔记 ID 与该主页交叉核对，再读取匹配笔记的全文；页面重复渲染的同一链接会去重，出现不同主页时停止，不猜账号。自动发现不可用时才补充 `--own-profile-url`。导航用的签名链接只留内存，不写入导出。
 
 ```bash
-python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' authorize xiaohongshu --own-profile-url 'https://www.xiaohongshu.com/user/profile/OWN_ID' --confirmed-owner
+python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' authorize xiaohongshu --confirmed-owner
 python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' collect xiaohongshu --pages 10 --page-size 20 --media
 python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' authorize douyin --confirmed-owner
 python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' collect douyin --pages 10 --page-size 20
@@ -74,7 +74,7 @@ python3 '<skill>/scripts/collect_sources.py' --workspace '<work>' collect bilibi
 | 平台 | 实际采集范围 | 已知边界 |
 |---|---|---|
 | 微信 | 本人相册文字、时间、媒体及原件下载 | 新登录返回的历史范围不保证全年；原件可能失效 |
-| 小红书 | 本人创作者笔记标题/日期；匹配本人主页可读笔记的全文、媒体 | 不可读全文保留 `title_only`；私密主页或主页无匹配 ID 时停止身份核验，不猜账号 |
+| 小红书 | 本人创作者笔记标题/日期；匹配本人主页可读笔记的全文、媒体 | 不可读全文保留 `title_only`；互动指标未加载时只读已核验笔记面板的正文；私密主页或主页无匹配 ID 时停止核验，不猜账号 |
 | 抖音 | 本人已发布作品的描述、发布时间、状态和作品 ID | 不读取评论、私信、草稿；不是视频转写；当前不自动下载视频 |
 | B站 | 本人投稿视频标题、简介、时间、BV号和封面 | 当前不采集动态、专栏、收藏、观看历史或字幕；简介不是看过视频 |
 

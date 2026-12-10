@@ -53,7 +53,7 @@ Use approved photographs first. Generate an editorial portrait only when necessa
 
 The agent supplies a complete translation; the renderer does not call a translation API. Switching covers headings, text, captions, alt text, and source notes, preserves reading position where possible, and remembers the language. Original screenshot pixels are unchanged. Quotation translations must not masquerade as English interviews.
 
-## Executable social intake (1.1)
+## Executable social intake (1.1.1)
 
 `annual-footprints/scripts/collect_sources.py` implements environment detection, isolated dependency setup, login orchestration, owner checks, annual filtering, checkpointing and export. It uses Agent WeChat 4.3.0 for the owner's Moments album (Node ≥24.16), and OpenCLI 2.1.0 for Xiaohongshu, Douyin and Bilibili (Node ≥20.18.1). These optional third-party backends are installed into a private workspace, not bundled into the skill ZIP.
 
@@ -65,7 +65,7 @@ Moments supports album pagination and media downloads. Xiaohongshu matches creat
 
 First-time QR approval, browser-extension permissions and any CAPTCHA remain with the user. A separate Agent WeChat login can affect another desktop sign-in. No official WeChat profile attachment, key extraction, client patching, chat reading or interaction commands are used by this collector. A new client's visible history is not necessarily a full year. Short web lists are never treated as complete coverage.
 
-**Validation status:** Moments sign-in and own-account text collection passed a real-account check (88 annual records over 10 pages, with private export). Media was refused by the backend because this network resolved the CDN to non-public addresses. Package/command checks and four-platform simulated protocol tests passed; real-account end-to-end checks for the other three sites remain pending. See [intake guide (中文)](annual-footprints/references/platform-collection.md), [validation details (中文)](docs/collection-validation.md) and [third-party dependencies](THIRD_PARTY.md).
+**Validation status:** Moments sign-in and own-account text collection passed a real-account check (88 annual records over 10 pages, with private export). Media was refused by the backend because this network resolved the CDN to non-public addresses. Real-account reads also passed for Xiaohongshu (7 written note bodies), Douyin (15 work descriptions), and Bilibili (5 upload descriptions). One Xiaohongshu cover/video bundle and two Bilibili covers were downloaded. These remain partial source records, not full-year guarantees or video transcripts. The own Xiaohongshu profile is now discovered automatically from the signed-in sidebar; only missing interaction metrics trigger a scoped visible-body fallback. See [intake guide (中文)](annual-footprints/references/platform-collection.md), [validation details (中文)](docs/collection-validation.md) and [third-party dependencies](THIRD_PARTY.md).
 
 Existing authorized exports remain supported without a new login. International-platform intake is deferred. Failed sources retain checkpoints and do not block other editorial work. Private and explicitly approved sharing editions remain separate.
 

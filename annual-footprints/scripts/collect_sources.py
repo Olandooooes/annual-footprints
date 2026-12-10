@@ -112,10 +112,11 @@ def rows(data):
 
 def classify(message):
     text = str(message).lower()
+    if 'counts_not_loaded' in text:return 'metrics_unavailable'
     if 'daemon_not_running' in text:return 'needs_daemon'
     if 'moments_media_source_not_allowed' in text:return 'media_destination_rejected'
     if 'moment_media_full_not_offered' in text:return 'thumbnail_only'
-    if any(x in text for x in ('captcha', 'risk_control', '风控', '人机', '验证失败', '412', '429')): return 'rate_limited'
+    if any(x in text for x in ('captcha', 'risk_control', 'security_block', '风控', '人机', '验证失败', '412', '429')): return 'rate_limited'
     if any(x in text for x in ('extension', 'bridge', 'no browser', 'browser not', 'econnrefused')): return 'needs_browser_bridge'
     if any(x in text for x in ('auth_required', 'not logged', 'unauthorized', '登录', '401', '403', 'not authenticated')): return 'needs_login'
     return 'provider_error'
@@ -183,6 +184,65 @@ def identity(runner, platform, account=None):
         own = 'creator-'+hashlib.sha256(name.encode()).hexdigest()[:24]
     if not own: raise IntakeError('needs_login', 'No identity returned by logged-in self endpoint')
     return {'id':safe_id(own), 'name':name, 'proof':'self_endpoint'}
+
+
+def discover_xhs_profile(runner):
+    """Read only the authenticated sidebar's own-profile link, never suggested users."""
+    session='annual-footprints-own-profile'
+    script=r"""(() => {
+      const links=[...document.querySelectorAll('a[href]')].filter(a => {
+        const text=(a.innerText || a.textContent || '').trim();
+        return text === '我' && /^\/user\/profile\/[A-Za-z0-9_-]+\/?$/.test(new URL(a.href, location.href).pathname);
+      });
+      return links.map(link => link.href);
+    })()"""
+    try:
+        runner.invoke('web',['browser','open','--session',session,'https://www.xiaohongshu.com/explore'],timeout=45)
+        result=None
+        for attempt in range(3):
+            result=runner.invoke('web',['browser','eval','--session',session,script],timeout=15)
+            if result:break
+            if attempt<2:time.sleep(1)
+        if isinstance(result,str):result=[result]
+        if not isinstance(result,list) or not result or len(result)>32:
+            raise IntakeError('needs_profile_url','Own profile link not found. Confirm the signed-in web account, or supply --own-profile-url')
+        unique=set()
+        for raw in result:
+            if not isinstance(raw,str):raise IntakeError('invalid_profile_url','Own-profile navigation returned invalid data')
+            url=urlsplit(raw)
+            if url.scheme!='https' or url.hostname!='www.xiaohongshu.com' or url.username or url.password or not re.fullmatch(r'/user/profile/[A-Za-z0-9_-]+/?',url.path):
+                raise IntakeError('invalid_profile_url','Own-profile navigation returned an unexpected URL')
+            unique.add(clean_url(raw).rstrip('/'))
+        if len(unique)!=1:raise IntakeError('ambiguous_account','Multiple distinct own-profile links; ask the user rather than choosing')
+        return unique.pop()
+    finally:
+        try:runner.invoke('web',['browser','close','--session',session],timeout=15)
+        except IntakeError:pass
+
+
+def read_xhs_note_body(runner, url, note_id):
+    """Read the verified own note panel when nonessential interaction counts failed."""
+    parsed=urlsplit(url)
+    if parsed.scheme!='https' or parsed.hostname!='www.xiaohongshu.com' or parsed.username or parsed.password or parsed.path.rstrip('/').split('/')[-1]!=note_id:
+        raise IntakeError('account_mismatch','Note URL does not match the verified own note')
+    session='annual-footprints-note-'+hashlib.sha256(note_id.encode()).hexdigest()[:12]
+    script=r"""(() => {
+      const expected=__ID__;
+      const id=location.pathname.split('/').filter(Boolean).pop();
+      if(location.hostname!=='www.xiaohongshu.com' || id!==expected)return null;
+      const scope=document.querySelector('#noteContainer');
+      const node=scope ? scope.querySelector('#detail-desc, .desc, .note-text') : document.querySelector('#detail-desc');
+      return node ? {id, text:(node.innerText || node.textContent || '').trim()} : null;
+    })()""".replace('__ID__',json.dumps(note_id))
+    try:
+        runner.invoke('web',['browser','open','--session',session,url],timeout=45)
+        data=runner.invoke('web',['browser','eval','--session',session,script],timeout=15)
+        if not isinstance(data,dict) or data.get('id')!=note_id:
+            raise IntakeError('detail_unavailable','Verified note panel is not available; no recommendations or comments read')
+        return str(data.get('text') or '')
+    finally:
+        try:runner.invoke('web',['browser','close','--session',session],timeout=15)
+        except IntakeError:pass
 
 
 def epoch(value, unit=1):
@@ -261,9 +321,20 @@ class WebProvider:
                 detail=rows(self.runner.web('xiaohongshu',['note',url],timeout=60))
                 fields={str(item.get('field')):item.get('value') for item in detail}
                 if fields.get('content'):
-                    row['text']=str(fields['content']);row['text_coverage']='body'
+                    row['text']=str(fields['content']);row['text_coverage']='body';row.pop('detail_state',None)
             except IntakeError as error:
                 if error.state in ('needs_login','rate_limited'):raise
+                if error.state=='metrics_unavailable':
+                    try:
+                        text=read_xhs_note_body(self.runner,url,row['id'])
+                        if text:
+                            row.update(text=text,text_coverage='body',detail_note='body_read_without_metrics')
+                            row.pop('detail_state',None)
+                            continue
+                    except IntakeError as fallback:
+                        if fallback.state in ('needs_login','rate_limited'):raise
+                        row['detail_state']=fallback.state
+                        continue
                 row['detail_state']=error.state
     def media_bundle(self, row, state_dir):
         folder=private_dir(state_dir/'media'/hashlib.sha256(row['id'].encode()).hexdigest()[:24])
@@ -360,6 +431,7 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
         raise IntakeError('changed_scope','Use a new workspace/run when account or annual window changes')
     records={r['id']:r for r in load(state_dir/'records.json',{'records':[]})['records']}
     unknown={r['id']:r for r in load(state_dir/'undated.json',{'records':[]})['records']}
+    baseline=json.loads(json.dumps(records));visited=set()
     cursor=None if restart else checkpoint.get('cursor')
     exhausted=False if restart else checkpoint.get('exhausted',False)
     pages=int(checkpoint.get('pages',0));stats={'new':0,'updated':0,'reused':0,'outside_window':0}
@@ -374,6 +446,7 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
                     raise IntakeError('account_mismatch','Adapter returned content from a different account')
                 in_window=window(row,config['year'],config['as_of'],config['timezone'])
                 if in_window is False:stats['outside_window']+=1;continue
+                if in_window is True:visited.add(row['id'])
                 target=unknown if in_window is None else records
                 old=target.get(row['id'])
                 if old:
@@ -443,6 +516,9 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
                 row['media_state']=error.state
                 if error.state in ('needs_login','rate_limited'):break
         save(state_dir/'records.json',{'schema_version':1,'coverage':'partial','records':list(records.values())})
+    stats.update(new=sum(key not in baseline for key in records),
+                 updated=sum(key in baseline and not same_content(baseline[key],row) for key,row in records.items()),
+                 reused=sum(key in visited and key in baseline and same_content(baseline[key],row) for key,row in records.items()))
     dates=sorted(r.get('published_at',r.get('published_date','')) for r in records.values())
     report={**expected,'status':status,'coverage':'visible_own_album' if platform=='wechat' else 'partial',
             'reason':reason,'records':len(records),'undated':len(unknown),'pages':pages,'stats':stats,
@@ -597,9 +673,9 @@ def main():
         elif a.command=='authorize':
             config=load(workspace/'config.json')
             if not config:raise IntakeError('needs_init','Run init first')
-            if a.platform=='xiaohongshu' and not a.own_profile_url:
-                raise IntakeError('needs_profile_url','Supply the confirmed own Xiaohongshu profile URL; provider whoami alone has no stable UID')
             ident=identity(runner,a.platform,a.profile)
+            if a.platform=='xiaohongshu' and not a.own_profile_url:
+                a.own_profile_url=discover_xhs_profile(runner)
             if a.own_profile_url:
                 url=urlsplit(a.own_profile_url)
                 if a.platform!='xiaohongshu' or url.scheme!='https' or url.hostname!='www.xiaohongshu.com' or not re.fullmatch(r'/user/profile/[A-Za-z0-9_-]+/?',url.path):
