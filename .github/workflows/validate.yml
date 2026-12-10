@@ -15,4 +15,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s annual-footprints/scripts -p 'test_*.py' -v
       - run: python annual-footprints/scripts/render_magazine.py annual-footprints/assets/demo-issue.json --translations annual-footprints/assets/demo-en.json --output /tmp/annual-demo
+      - run: python tools/check_docs.py
       - run: python tools/package.py --output dist

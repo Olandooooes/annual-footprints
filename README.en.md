@@ -8,6 +8,14 @@ An agent skill for discovering stories in authorized records, selected photograp
 
 This is an independent personal-annual workflow, not an official TIME product. It uses an independent ANNUAL masthead and does not claim TIME affiliation or compliance with internal editorial standards.
 
+## Documentation
+
+[Quick start (中文)](docs/quickstart.md) · [Preparing materials (中文)](docs/materials.md) · [Workflow (中文)](docs/workflow.md) · [CLI (中文)](docs/cli.md) · [FAQ (中文)](docs/faq.md) · [Privacy (中文)](docs/privacy.md) · [Examples](examples/README.md)
+
+## Who this is for
+
+People with scattered photographs, notes, projects, and memories who want a readable annual about their whole life. An agent handles editorial judgment; the scripts render structured content. The deliverables are an offline `index.html` and a `review.md` for checking. Publishing a personal annual requires separate authorization.
+
 ## Invoke with an agent
 
 After installation:
@@ -70,3 +78,21 @@ python3 tools/package.py --output dist
 Tests cover evidence and quotation validation, media path boundaries, public projection, private translation isolation, script hashes, pagination, and offline imports. They do not replace editorial judgment or visual inspection.
 
 MIT License · Copyright 2026 Olandooooes.
+
+## The production workflow
+
+Authorize sources → select story candidates → verify and ask focused questions → draft the profile → approve a cover → paginate and translate → inspect the result → deliver a new version.
+
+The agent chooses, verifies, translates, and inspects. Scripts clean selected exports, validate fields, project sharing scope, and render configured layouts. They do not interview, translate autonomously, guarantee perfect layout for unlimited text, or obtain every platform account.
+
+## Repository map
+
+| Directory | Purpose |
+|---|---|
+| `annual-footprints/` | Installable skill, references, assets, scripts and tests |
+| `docs/` | Tutorials, reference guides, privacy, architecture and fictional demo |
+| `examples/` | Runnable monolingual, bilingual and sharing examples |
+| `tools/` | Installation, packaging and documentation checks |
+| `.github/` | CI and issue / pull request templates |
+
+See the [documentation hub (中文)](docs/README.md), [contribution guide (中文)](CONTRIBUTING.md), [security notes (中文)](SECURITY.md) and [changelog (中文)](CHANGELOG.md). Detailed guides are currently in Chinese; English capability and installation information is maintained on this page. Use fictional data in all public reports and contributions.

@@ -1,0 +1,22 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem using fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: "请勿上传真实个人年刊、照片、社交导出、账号或凭据。请使用虚构的最小复现。"
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior / 预期与实际
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps and fictional sample / 复现步骤与虚构样例
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python, agent host and version / 环境与版本

@@ -1,0 +1,15 @@
+name: Feature request / 改进建议
+description: Describe a real user need and a useful outcome.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do? / 希望解决什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome and current workaround / 期望结果与现有做法
+    validations:
+      required: true
