@@ -49,3 +49,7 @@
 ### 能否把同一个 workspace 给多个 Agent 同时采集？
 
 不要并行写同一个私人工作目录。采集器会加目录锁；崩溃后先确认旧进程已停止，再删除 `.collection-lock`。按来源或任务使用不同目录更清楚。
+
+### 朋友圈文字能读，图片却提示 media_destination_rejected？
+
+先运行采集器 doctor。若 `wechat_media_network` 是 `non_public_dns`，本机代理可能把CDN解析为非公网fake-IP，触发后端保护。请在自己的网络工具中检查该域名的DNS与路由，然后续传。Agent 不应关闭保护、擅自改全局网络，或把零张下载成功写成媒体已完成。也可以沿用已有授权的离线照片。

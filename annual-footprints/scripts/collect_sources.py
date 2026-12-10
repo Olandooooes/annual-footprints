@@ -9,7 +9,8 @@ import argparse
 from contextlib import contextmanager
 import datetime as dt
 import hashlib
-import importlib.util
+import ipaddress
+import socket
 import json
 import os
 from pathlib import Path
@@ -112,6 +113,8 @@ def rows(data):
 def classify(message):
     text = str(message).lower()
     if 'daemon_not_running' in text:return 'needs_daemon'
+    if 'moments_media_source_not_allowed' in text:return 'media_destination_rejected'
+    if 'moment_media_full_not_offered' in text:return 'thumbnail_only'
     if any(x in text for x in ('captcha', 'risk_control', '风控', '人机', '验证失败', '412', '429')): return 'rate_limited'
     if any(x in text for x in ('extension', 'bridge', 'no browser', 'browser not', 'econnrefused')): return 'needs_browser_bridge'
     if any(x in text for x in ('auth_required', 'not logged', 'unauthorized', '登录', '401', '403', 'not authenticated')): return 'needs_login'
@@ -225,12 +228,12 @@ class WeChatProvider:
             if item.get('deleted'): continue
             row=record('wechat',self.ident['id'],item.get('id'),text=item.get('text'),date=epoch(item.get('createdAt',item.get('created_at'))),kind=str(item.get('kind') or 'post'),coverage='body')
             for index,media in enumerate(item.get('media',[])):
-                row['media'].append({'kind':str(media.get('kind') or 'image').lower(),'index':int(media.get('index',index)),'status':'not_downloaded'})
+                row['media'].append({'kind':str(media.get('kind') or 'image').lower(),'index':int(media.get('index',index)),'status':'not_downloaded','full':media.get('full',True)})
             output.append(row)
         next_cursor=data.get('next')
-        return output,next_cursor, next_cursor is None, {'provider_notice':bool(data.get('notice')),'scope':'own_album'}
+        return output,next_cursor, next_cursor is None, {'provider_notice':bool(data.get('notice')),'scope':'own_album','newest_first':True}
     def media(self, row, item, destination):
-        return self.runner.wx(['moments','media',row['id'],str(item['index']),'-o',str(destination)],self.ident['profile'])
+        return self.runner.wx(['moments','media',row['id'],str(item['index']),*(['--thumb'] if item.get('full') is False else []),'-o',str(destination)],self.ident['profile'])
 
 
 class WebProvider:
@@ -349,7 +352,7 @@ def same_content(a,b):
     return {k:v for k,v in a.items() if k!='collected_at'}=={k:v for k,v in b.items() if k!='collected_at'}
 
 
-def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20, restart=False, media=False):
+def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20, restart=False, media=False, media_budget=25):
     private_dir(state_dir)
     checkpoint=load(state_dir/'checkpoint.json',{})
     expected={'platform':platform,'account':ident['id'],'year':config['year'],'as_of':config['as_of'],'timezone':config['timezone']}
@@ -361,7 +364,7 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
     exhausted=False if restart else checkpoint.get('exhausted',False)
     pages=int(checkpoint.get('pages',0));stats={'new':0,'updated':0,'reused':0,'outside_window':0}
     status='exhausted' if exhausted else 'partial';reason=checkpoint.get('reason','page_budget')
-    enriched=set()
+    enriched=set();media_attempted=0
     try:
         for _ in range(max_pages if not exhausted else 0):
             batch,next_cursor,done,detail=provider.page(cursor,size)
@@ -388,15 +391,18 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
                 selected=[r for r in records.values() if r['id'] not in enriched and r.get('text_coverage')=='title_only']
                 provider.enrich(selected)
                 enriched.update(r['id'] for r in selected)
+            dates_in_batch=[r.get('published_at') or r.get('published_date') for r in batch]
+            dated=[dt.datetime.fromisoformat(value).astimezone(ZoneInfo(config['timezone'])).date() if len(value)>10 else dt.date.fromisoformat(value) for value in dates_in_batch if value]
+            boundary=bool(detail.get('newest_first') and dated and len(dated)==len(batch) and dated==sorted(dated,reverse=True) and max(dated)<dt.date(config['year'],1,1))
             repeated=next_cursor is not None and next_cursor==cursor
-            cursor=next_cursor;exhausted=done
-            reason='provider_exhausted' if done else ('cursor_stalled' if repeated else ('provider_window_limit' if detail.get('no_more_rows') else 'page_budget'))
+            cursor=next_cursor;exhausted=done or boundary
+            reason='annual_boundary' if boundary else 'provider_exhausted' if done else ('cursor_stalled' if repeated else ('provider_window_limit' if detail.get('no_more_rows') else 'page_budget'))
             # Persist allowlisted rows before cursor. A crash may replay a page but cannot skip it.
             save(state_dir/'records.json',{'schema_version':1,'coverage':'partial','records':list(records.values())})
             save(state_dir/'undated.json',{'schema_version':1,'records':list(unknown.values())})
             checkpoint={'binding':expected,'cursor':cursor,'exhausted':exhausted,'pages':pages,'reason':reason,'updated_at':now()}
             save(state_dir/'checkpoint.json',checkpoint)
-            if done:status='exhausted';break
+            if done or boundary:status='annual_boundary' if boundary else 'exhausted';break
             if repeated or detail.get('no_more_rows'):break
             time.sleep(0.3)
     except IntakeError as error:
@@ -409,10 +415,12 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
         private_dir(state_dir/'media')
         for row in records.values():
             for item in row.get('media',[]):
+                if media_attempted>=media_budget:break
                 if item.get('path') and (state_dir/item['path']).is_file():continue
                 ext='.mp4' if item['kind']=='video' else '.jpg'
                 rel='media/'+hashlib.sha256((row['id']+':'+str(item['index'])).encode()).hexdigest()[:28]+ext
                 try:
+                    media_attempted+=1
                     receipt=provider.media(row,item,state_dir/rel)
                     if not (state_dir/rel).is_file():raise IntakeError('media_missing','Provider did not write media')
                     mime=(receipt or {}).get('mediaType','').split(';')[0]
@@ -420,12 +428,14 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
                     if suffix!=ext:
                         new_rel=str(Path(rel).with_suffix(suffix));(state_dir/rel).rename(state_dir/new_rel);rel=new_rel
                     (state_dir/rel).chmod(0o600);item.update(path=rel,status='available')
-                except IntakeError:item['status']='failed'
+                except IntakeError as error:item['status']=error.state
         save(state_dir/'records.json',{'schema_version':1,'coverage':'partial','records':list(records.values())})
     if media and hasattr(provider,'media_bundle'):
         for row in records.values():
+            if media_attempted>=media_budget:break
             if any(m.get('status')=='available' and (state_dir/m.get('path','')).is_file() for m in row.get('media',[])):continue
             try:
+                media_attempted+=1
                 fetched=provider.media_bundle(row,state_dir)
                 if fetched:row['media']=fetched
                 else:row['media_state']='unavailable'
@@ -438,6 +448,8 @@ def collect(provider, ident, platform, config, state_dir, max_pages=10, size=20,
             'reason':reason,'records':len(records),'undated':len(unknown),'pages':pages,'stats':stats,
             'first_record':dates[0] if dates else None,'last_record':dates[-1] if dates else None,
             'text_coverage':sorted({r.get('text_coverage','unknown') for r in records.values()}),
+            'media_attempted':media_attempted,'media_request_budget':media_budget,
+            'media_failure_states':sorted({m.get('status') for r in records.values() for m in r.get('media',[]) if m.get('status') not in ('available','not_downloaded','remote_only')}),
             'media_available':sum(m.get('status')=='available' for r in records.values() for m in r.get('media',[])),
             'updated_at':now(),'complete_year_claim':False}
     save(state_dir/'report.json',report)
@@ -503,6 +515,13 @@ def doctor(workspace, probe=True):
                 health=runner.invoke('web',['doctor'],timeout=20)
                 report['browser_bridge']['state']='connected_unverified' if health.get('extensionConnected') and health.get('connectivity',{}).get('ok') else 'needs_browser_bridge'
             except IntakeError as error:report['browser_bridge']['state']=error.state
+    if probe and report['providers']['wechat']['state']!='needs_setup':
+        try:
+            addresses={item[4][0] for item in socket.getaddrinfo('mmsns.qpic.cn',443)}
+            public=all(ipaddress.ip_address(value).is_global for value in addresses)
+            report['wechat_media_network']={'state':'public_dns' if public else 'non_public_dns','host':'mmsns.qpic.cn',
+                'next':None if public else 'Check VPN/fake-IP DNS routing for this CDN with the user; do not disable backend destination checks. Existing offline media remain usable.'}
+        except OSError:report['wechat_media_network']={'state':'dns_unavailable'}
     report['probe_performed']=probe
     report['next']='Run setup for missing providers, then accounts/login and authorize. Presence is not authentication.'
     return report
@@ -534,7 +553,7 @@ def main():
     who=sub.add_parser('whoami');who.add_argument('platform',choices=PLATFORMS);who.add_argument('--profile')
     login=sub.add_parser('login');login.add_argument('platform',choices=PLATFORMS);login.add_argument('--profile');login.add_argument('--new-profile',action='store_true')
     auth=sub.add_parser('authorize');auth.add_argument('platform',choices=PLATFORMS);auth.add_argument('--profile');auth.add_argument('--own-profile-url',help='Optional confirmed own Xiaohongshu profile, to retrieve matching notes in full');auth.add_argument('--confirmed-owner',action='store_true',required=True)
-    co=sub.add_parser('collect');co.add_argument('platform',choices=PLATFORMS);co.add_argument('--pages',type=int,default=10);co.add_argument('--page-size',type=int,default=20);co.add_argument('--restart',action='store_true');co.add_argument('--media',action='store_true')
+    co=sub.add_parser('collect');co.add_argument('platform',choices=PLATFORMS);co.add_argument('--pages',type=int,default=10);co.add_argument('--page-size',type=int,default=20);co.add_argument('--restart',action='store_true');co.add_argument('--media',action='store_true');co.add_argument('--media-budget',type=int,default=25,help='Maximum media requests this run; repeat to resume')
     sub.add_parser('status')
     sub.add_parser('export')
     a=p.parse_args()
@@ -568,7 +587,7 @@ def main():
                     profile=data.get('id')
                     if not profile:raise IntakeError('invalid_response','New profile returned no id')
                 else:profile=a.profile
-                qr=workspace/'runtime'/'wechat-login.png'
+                qr=workspace/'runtime'/('wechat-login-'+str(int(time.time()))+'.png')
                 print(json.dumps({'state':'needs_phone_approval','profile':profile,'qr_path':str(qr),'note':'A separate Agent WeChat login; may affect other desktop sign-ins. Do not attach official profile files.'}),flush=True)
                 runner.wx(['auth','login','--timeout','150','--qr-refresh','manual','--max-refreshes','0','--qr-output',str(qr)],profile,interactive=True,timeout=180)
                 result={'state':'login_finished','identity':identity(runner,'wechat',profile),'next':'Confirm this is the owner before authorize'}
@@ -596,11 +615,12 @@ def main():
             if not config or a.platform not in config['accounts']:raise IntakeError('needs_authorization','Connect and confirm the owner first')
             ident=config['accounts'][a.platform];current=identity(runner,a.platform,ident.get('profile'))
             if current['id']!=ident.get('session_identity',ident['id']):raise IntakeError('account_mismatch','Current login changed; nothing was collected')
+            if not 1<=a.media_budget<=1000:raise IntakeError('invalid_budget','media-budget must be 1..1000')
             if not 1<=a.pages<=100 or not 1<=a.page_size<=50:raise IntakeError('invalid_budget','pages 1..100; page-size 1..50')
             if a.platform in ('xiaohongshu','douyin') and (a.pages*a.page_size)>1000:raise IntakeError('invalid_budget','Cumulative web window must not exceed 1000')
             provider=WeChatProvider(runner,ident) if a.platform=='wechat' else WebProvider(runner,a.platform,ident)
             with run_lock(workspace):
-                result=collect(provider,ident,a.platform,config,workspace/'sources'/key_for(a.platform,ident['id']),a.pages,a.page_size,a.restart,a.media)
+                result=collect(provider,ident,a.platform,config,workspace/'sources'/key_for(a.platform,ident['id']),a.pages,a.page_size,a.restart,a.media,a.media_budget)
         elif a.command=='export':
             config=load(workspace/'config.json')
             if not config:raise IntakeError('needs_init','Run init first')

@@ -79,7 +79,7 @@ python3 tools/install.py --target "$HOME/.codex/skills"
 python3 annual-footprints/scripts/collect_sources.py --workspace /path/to/private-annual doctor
 ```
 
-采集编排使用 Python 标准库；联网分别依赖按需安装的 `@agent-wechat/cli@4.3.0`（Node ≥24.16）与 `@jackwener/opencli@2.1.0`（Node ≥20.18.1），不随技能 ZIP 捆绑。安装到私人工作目录，未全局替换工具。**目前完成了真实依赖安装/命令核验和四站模拟协议测试，尚未完成四个平台的本人账号全流程实测**；不是四站全年全量抓取保证。
+采集编排使用 Python 标准库；联网分别依赖按需安装的 `@agent-wechat/cli@4.3.0`（Node ≥24.16）与 `@jackwener/opencli@2.1.0`（Node ≥20.18.1），不随技能 ZIP 捆绑。安装到私人工作目录，未全局替换工具。**朋友圈文字已实号验证：10页、88条年度记录及私有导出；媒体在本网络因非公网DNS映射被后端拒绝。另三站完成真实依赖/命令核验和模拟协议测试，尚未完成实号全流程**；不是四站全年全量抓取保证。
 
 已有授权导出仍可离线导入，不必为做年刊额外登录。海外平台暂缓。不提取微信密钥、不重签客户端、不调用聊天、评论、点赞或发送接口。来源失败保留已成功页；`report.json` 明确日期范围、正文覆盖、媒体状态和失败原因，不能把标题当正文或把视频简介当作看过视频。取材后的 `annual-records.json` 再进入人物选题与编辑，不直接拼成正文。
 

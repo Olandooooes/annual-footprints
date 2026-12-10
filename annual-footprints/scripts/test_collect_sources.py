@@ -130,6 +130,23 @@ class CollectionTests(unittest.TestCase):
         if (root/'VERSION').is_file():
             with self.assertRaises(c.IntakeError):c.workspace_path(root/'private-materials')
         self.assertEqual(c.workspace_path(self.path),self.path.resolve())
+    def test_newest_first_own_album_stops_at_validated_annual_boundary(self):
+        class Provider:
+            def page(inner,cursor,size):return [self.row('old','2025-12-01T10:00:00+08:00')],'older',False,{'newest_first':True}
+        report=self.collect(Provider(),max_pages=20)
+        self.assertEqual(report['pages'],1);self.assertEqual(report['reason'],'annual_boundary')
+        self.assertEqual(report['records'],0);self.assertFalse(report['complete_year_claim'])
+    def test_media_budget_can_resume_without_redownloading(self):
+        class Provider:
+            def page(inner,cursor,size):
+                row=self.row();row['media']=[{'kind':'image','index':n,'status':'not_downloaded'} for n in range(3)]
+                return [row],None,True,{}
+            def media(inner,row,item,destination):
+                destination.write_bytes(b'synthetic image');return {'mediaType':'image/png'}
+        first=self.collect(Provider(),media=True,media_budget=1)
+        self.assertEqual(first['media_available'],1);self.assertEqual(first['media_attempted'],1)
+        second=self.collect(Provider(),media=True,media_budget=1)
+        self.assertEqual(second['media_available'],2)
     def test_private_file_permissions(self):
         c.save(self.path/'data.json',{'safe':True})
         if c.os.name!='nt':self.assertEqual((self.path/'data.json').stat().st_mode & 0o777,0o600)
