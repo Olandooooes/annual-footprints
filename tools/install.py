@@ -12,8 +12,12 @@ def main():
     args=parser.parse_args()
     source=Path(__file__).resolve().parent.parent/'annual-footprints'
     if not (source/'SKILL.md').is_file():raise SystemExit('Missing annual-footprints/SKILL.md')
-    target=args.target.expanduser().resolve();target.mkdir(parents=True,exist_ok=True)
+    target=args.target.expanduser().resolve()
     destination=target/source.name
+    resolved=destination.resolve()
+    if resolved == source or source in resolved.parents or resolved in source.parents:
+        raise SystemExit('Install target overlaps skill source. Choose a separate host skill directory.')
+    target.mkdir(parents=True,exist_ok=True)
     if destination.exists() or destination.is_symlink():
         if not args.replace:raise SystemExit('Skill already exists. Use --replace to back it up first.')
         folder=target/'.backups';folder.mkdir(exist_ok=True)

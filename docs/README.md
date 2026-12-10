@@ -4,7 +4,8 @@
 
 | 你想做什么 | 阅读 |
 |---|---|
-| 让 Agent 安装并开始 | [快速开始](quickstart.md) |
+| 让 Agent 安装并开始 | [安装入口](../install.md) · [快速开始](quickstart.md) |
+| 安装后做自己的第一本 | [第一次制作](first-issue.md) |
 | 准备照片、讲述和授权范围 | [材料准备](materials.md) |
 | 理解选题、采访、封面到交付 | [制作流程](workflow.md) |
 | 运行脚本、导出待译文字 | [命令参考](cli.md) |

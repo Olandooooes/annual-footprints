@@ -51,6 +51,8 @@ python3 annual-footprints/scripts/normalize_social_records.py selected-records.j
 
 ```bash
 python3 tools/install.py --target /tmp/annual-test-skills
+python3 tools/verify_install.py --skill /tmp/annual-test-skills/annual-footprints
+python3 -m unittest discover -s tools -p 'test_*.py' -v
 python3 -m unittest discover -s annual-footprints/scripts -p 'test_*.py' -v
 python3 tools/check_docs.py
 python3 tools/package.py --output dist

@@ -12,6 +12,8 @@ Python 3.9+，无运行时 pip 依赖。从仓库根目录运行：
 
 ```bash
 python3 -m unittest discover -s annual-footprints/scripts -p 'test_*.py' -v
+python3 -m unittest discover -s tools -p 'test_*.py' -v
+python3 tools/verify_install.py --skill annual-footprints
 python3 tools/check_docs.py
 python3 annual-footprints/scripts/render_magazine.py annual-footprints/assets/demo-issue.json --translations annual-footprints/assets/demo-en.json --output /tmp/annual-contribution-demo
 python3 tools/package.py --output dist

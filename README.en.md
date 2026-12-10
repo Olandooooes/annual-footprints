@@ -16,6 +16,10 @@ This is an independent personal-annual workflow, not an official TIME product. I
 
 People with scattered photographs, notes, projects, and memories who want a readable annual about their whole life. An agent handles editorial judgment; the scripts render structured content. The deliverables are an offline `index.html` and a `review.md` for checking. Publishing a personal annual requires separate authorization.
 
+## Start from this repository link
+
+Send the URL together with “Install this skill and make my personal annual.” An agent with a terminal and local file access should follow [install.md (中文)](install.md), verify the installed copy, then follow [the first-issue guide (中文)](docs/first-issue.md). No social account or photographs are required: a real account of an experience can start a short issue. Chat-only hosts cannot install or generate local files.
+
 ## Invoke with an agent
 
 After installation:

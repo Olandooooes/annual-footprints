@@ -15,5 +15,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s annual-footprints/scripts -p 'test_*.py' -v
       - run: python annual-footprints/scripts/render_magazine.py annual-footprints/assets/demo-issue.json --translations annual-footprints/assets/demo-en.json --output /tmp/annual-demo
+      - run: python -m unittest discover -s tools -p 'test_*.py' -v
+      - run: python tools/install.py --target /tmp/annual-installed-skills
+      - run: python tools/verify_install.py --skill /tmp/annual-installed-skills/annual-footprints
       - run: python tools/check_docs.py
       - run: python tools/package.py --output dist
+      - name: Extract packaged skill
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          import zipfile
+          with zipfile.ZipFile(next(Path('dist').glob('*.zip'))) as archive:
+              archive.extractall('/tmp/annual-package-check')
+          PYTHON
+      - run: python tools/verify_install.py --skill /tmp/annual-package-check/annual-footprints

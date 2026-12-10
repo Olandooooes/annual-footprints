@@ -1,5 +1,7 @@
 # Repository guide for agents
 
+For a user arriving with only the repository URL, follow `install.md`, then `docs/first-issue.md`; installation alone is not completion.
+
 This repository distributes a reusable skill. Start at `annual-footprints/SKILL.md` for production tasks; read `docs/architecture.md` before repository changes.
 
 - Keep generic skill resources inside `annual-footprints/`; human-facing docs belong in `docs/` or the repository root.

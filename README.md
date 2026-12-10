@@ -18,6 +18,10 @@
 
 你会拿到可离线打开的 `index.html` 和供核查修改的 `review.md`。需要公开时，另做经确认的分享版；本项目不会自动把个人成品发布到网上。
 
+## 把链接发给 Agent 就能开始吗？
+
+可以，把仓库链接和“请安装并用它为我做年度人物特刊”一起发给具备本地文件与终端能力的 Agent。Agent 应先读 [安装与开始指南](install.md)，验证安装后，再进入 [第一次制作](docs/first-issue.md)。没有平台账号或照片也能从本人讲述开始；只有聊天能力的宿主则无法直接安装或生成文件。
+
 ## 直接让Agent开始
 
 安装后说：
@@ -33,7 +37,7 @@
 
 ```text
 请读取 https://github.com/Olandooooes/annual-footprints 的README，
-把 annual-footprints/ 安装为可调用skill，保留已有版本，
+按 install.md 安装并验证 annual-footprints/，保留已有版本，
 然后用它为我制作个人年度人物特刊。
 ```
 

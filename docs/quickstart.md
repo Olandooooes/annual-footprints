@@ -1,5 +1,7 @@
 # 快速开始
 
+先给 Agent 看[安装与开始指南](../install.md)，安装成功后按[第一次制作](first-issue.md)进入个人稿。
+
 ## 方式一：交给 Agent
 
 将下面这段发给能够读取网页、操作本地文件并安装技能的 Agent：
@@ -23,6 +25,7 @@
 git clone https://github.com/Olandooooes/annual-footprints.git
 cd annual-footprints
 python3 tools/install.py --target "$HOME/.codex/skills"
+python3 tools/verify_install.py --skill "$HOME/.codex/skills/annual-footprints"
 ```
 
 其他宿主应使用其实际技能目录。更新时加 `--replace`，原版先移入目标目录的 `.backups/`；不加该选项会拒绝覆盖。若宿主尚未识别技能，按该宿主的刷新或重启说明操作。
