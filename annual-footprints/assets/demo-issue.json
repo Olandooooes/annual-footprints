@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "year": 2026,
+  "as_of": "2026-12-09",
+  "timezone": "Asia/Shanghai",
+  "demo": true,
+  "owner": "小林（虚构人物）",
+  "title": "有些想法，\n今年有了形状。",
+  "subtitle": "从一个只在笔记里出现的念头，到愿意打开给别人看。这里收着几件小作品，也留着一些空白。",
+  "opening": "小林的窗台上有一盆植物，花盆旁的便签换了几张。浇水、换位置、新叶冒出来的日期，都写在那些短句里。到了夏天，她把零散的照片和观察排成一个可以重新打开的页面。\n\n她还想留下城市里的声音。那个项目暂时停在可点击的界面上，窗台上的记录则仍在增加。两个进度不同的念头，和她的日常一起留在这一年。",
+  "closing": "有些东西已经可以打开，有些还停在草稿里。先把这一页留住，下一步不急着替自己写完。",
+  "sources": [
+    {
+      "id": "garden",
+      "label": "合成材料：植物观察簿版本记录",
+      "basis": "demo",
+      "locator": "演示资料 / garden-notes.md",
+      "note": "虚构的本地原型记录；没有真实用户或上线证明。",
+      "share": true
+    },
+    {
+      "id": "voice",
+      "label": "合成材料：城市留声原型与修改说明",
+      "basis": "demo",
+      "locator": "演示资料 / voice-prototype.md",
+      "note": "仅演示原型，不声称已验证录音能力。",
+      "share": true
+    },
+    {
+      "id": "reply",
+      "label": "合成材料：演示人物对一次修改的讲述",
+      "basis": "demo",
+      "locator": "演示资料 / interview.txt",
+      "note": "引语也为虚构，用于检查版式。",
+      "share": true
+    },
+    {
+      "id": "private-mail",
+      "label": "合成材料：私人订阅整理笔记",
+      "basis": "demo",
+      "locator": "演示资料 / private-subscriptions.md",
+      "note": "用于演示私藏内容不进入分享版。",
+      "share": false
+    }
+  ],
+  "stories": [
+    {
+      "title": "一盆植物，有了自己的观察簿",
+      "kicker": "01 / 从记录开始",
+      "body": "窗台旁的演示便签上，先有浇水日期，再有新叶的照片。小林把它们贴到一起，又做成了一个本地页面。打开页面，就能沿着日期翻回植物的变化。\n\n第一次整理之后，她改了记录的入口。少几个选项，只留照片和一句观察。她说：“我想先看看，它能不能让我愿意再记下一次。”",
+      "source_ids": [
+        "garden"
+      ],
+      "share": true,
+      "moments": [
+        {
+          "date_label": "春天 · 合成节点",
+          "label": "一份简单的记录",
+          "detail": "先留下发生过的事，没有替每条笔记起漂亮名字。",
+          "source_ids": [
+            "garden"
+          ],
+          "share": true
+        },
+        {
+          "date_label": "夏天 · 合成节点",
+          "label": "页面可以打开了",
+          "detail": "从文字记录变成可浏览的本地原型，尚未发布。",
+          "source_ids": [
+            "garden"
+          ],
+          "share": true
+        }
+      ],
+      "quote": {
+        "text": "我想先看看，它能不能让我愿意再记下一次。",
+        "attribution": "虚构人物小林 · 合成引语",
+        "source_ids": [
+          "reply"
+        ],
+        "confirmed": true,
+        "share": true
+      }
+    },
+    {
+      "title": "留下一段声音，也留下一个问题",
+      "kicker": "02 / 还在试着靠近",
+      "body": "城市留声的第一个界面上，有一个录音按钮和一张地图。小林做出可点击的流程，试着把听见声音的位置留在屏幕上。\n\n后来，开发暂停了。地图和按钮还在，可靠保存声音的工作留到了下一步。她没有给它安排一个必须完成的期限。",
+      "source_ids": [
+        "voice"
+      ],
+      "share": true,
+      "moments": [
+        {
+          "date_label": "秋天 · 合成节点",
+          "label": "先把流程看见",
+          "detail": "界面原型完成，真实录音与保存尚未核验。",
+          "source_ids": [
+            "voice"
+          ],
+          "share": true
+        }
+      ]
+    }
+  ],
+  "delights": [
+    {
+      "title": "一个后来更简单的按钮",
+      "body": "修改记录里，原来的几个入口变成一个按钮。小林决定先让一次记录变得简单，再看自己愿不愿意回来。",
+      "source_ids": [
+        "voice"
+      ],
+      "share": true
+    },
+    {
+      "title": "订阅过，也认真整理过",
+      "body": "桌上的笔记夹收着试用过的工具，也收着没有继续用的那些。小林给每一页留了一句当时的感受。",
+      "source_ids": [
+        "private-mail"
+      ],
+      "share": false
+    }
+  ],
+  "unfinished": [
+    {
+      "title": "城市留声，暂时停在原型",
+      "body": "城市留声的界面还在电脑里。下一次打开时，她要先解决怎样可靠保存一段声音。",
+      "source_ids": [
+        "voice"
+      ],
+      "share": true
+    }
+  ],
+  "coverage": [
+    {
+      "domain": "本地项目",
+      "status": "checked",
+      "detail": "仅合成样例中的两份项目记录，不是真实电脑采集。",
+      "share": true
+    },
+    {
+      "domain": "邮件",
+      "status": "partial",
+      "detail": "只使用一份合成订阅笔记，没有读取真实邮箱。",
+      "share": false
+    },
+    {
+      "domain": "其他AI助手与社交平台",
+      "status": "unavailable",
+      "detail": "合成样例未接入，不表示用户没有相关经历。",
+      "share": true
+    }
+  ],
+  "sharing": {
+    "approved": true,
+    "owner": "小林（虚构人物）",
+    "title": "有些想法，今年有了形状。",
+    "subtitle": "一份合成年度特刊：几个可以打开的原型，一些尚未写完的想法。",
+    "opening": "这份合成特刊收下两个不同的尝试。它们有各自的进度，也有还没得到答案的问题。",
+    "closing": "先把这一页留住。未完成的部分，也可以诚实地停在这里。"
+  }
+}

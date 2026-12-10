@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+dist/
+work/
+private-work/
+selected-media/
+evidence.json
+issue.json
+.env

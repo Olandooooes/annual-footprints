@@ -1,0 +1,6 @@
+interface:
+  display_name: "年度足迹 · 人物年刊"
+  short_description: "从生活与数字足迹发现年度故事，制作有依据、可分页和中英切换的个人年度人物特刊"
+  default_prompt: "用 $annual-footprints 从我已有授权的资料与本人讲述中发现今年的生活、关系、学习、工作和创作故事，制作有事实依据的个人年度人物特刊。"
+policy:
+  allow_implicit_invocation: true
