@@ -2,6 +2,14 @@
 
 以下命令在仓库根目录运行。脚本只负责其描述的处理环节，选题、核实、翻译和视觉审看由 Agent 完成。完整字段以[格式参考](../annual-footprints/references/issue-format.md)为准。
 
+## 联网采集
+
+```bash
+python3 annual-footprints/scripts/collect_sources.py --workspace /path/to/private-annual doctor
+```
+
+按[平台采集](../annual-footprints/references/platform-collection.md)执行 init、setup、whoami/login、authorize、collect、export。联网需要可选 Node.js 后端；扫码与浏览器扩展由本人批准。
+
 ## 分页制刊
 
 ```bash

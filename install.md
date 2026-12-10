@@ -43,6 +43,8 @@ python3 /actual/skills/annual-footprints/scripts/render_magazine.py /actual/skil
 
 新用户的最低起点：年份与称呼、一段真实经历、允许使用的材料或明确仅用本人讲述。未知事实留待补问；没有照片可用姓名字版封面。不要把示例的故事、引语、日期或 sharing 批准复制给用户。
 
+用户需要社交平台取材时，立即读取技能内的 `references/platform-collection.md` 并执行 `scripts/collect_sources.py` 的 doctor 流程，再按状态接入、登录、核验与采集；不能把接入指南转发给用户就停下。仅用户需要的平台才安装依赖。
+
 ## 4. 完成标准
 
 安装路径与验证结果清楚；个人稿来自真实授权材料；输出新目录的 `index.html` 与 `review.md`；用户要求双语时覆盖所有最终文案；实际打开检查后再说视觉已通过。不能浏览时明确尚未视觉验收。默认私藏，未经具体发布授权不上传个人成品。

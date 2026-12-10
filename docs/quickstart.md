@@ -42,6 +42,8 @@ python3 annual-footprints/scripts/render_magazine.py annual-footprints/assets/de
 
 用浏览器打开输出的 `index.html`，测试中文/English 切换；`review.md` 用于编辑审看。Windows 用户将 `/tmp/...` 换为尚不存在的本地路径。只运行脚本得到的是演示；自己的故事仍需要 Agent 依据材料编辑。
 
+需要社交资料时，Agent 还应执行[平台接入](../annual-footprints/references/platform-collection.md)：自动检查环境、按需安装后端、引导本人登录并采集，然后再编辑。
+
 ## 第一次只需说明这些
 
 年份、喜欢的称呼、可用材料位置、不能出现的信息，以及最想留下的一两件事。其余由 Agent 在审看资料后补问，见[材料准备](materials.md)。无需先整理完整人生简历。

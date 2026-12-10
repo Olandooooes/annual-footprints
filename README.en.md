@@ -35,7 +35,7 @@ Or give an agent this repository URL and ask it to read the README, install the 
 
 ## Install
 
-Requires an agent that can read SKILL.md and work with local files. Rendering and tests use **Python 3.9+ and its standard library**. The bilingual toggle requires JavaScript in a modern browser; single-language reading does not.
+Requires an agent that can read SKILL.md and work with local files. Offline rendering and tests use **Python 3.9+ and its standard library**; optional network intake installs separate Node.js backends. The bilingual toggle requires JavaScript in a modern browser; single-language reading does not.
 
 ```bash
 git clone https://github.com/Olandooooes/annual-footprints.git
@@ -53,11 +53,21 @@ Use approved photographs first. Generate an editorial portrait only when necessa
 
 The agent supplies a complete translation; the renderer does not call a translation API. Switching covers headings, text, captions, alt text, and source notes, preserves reading position where possible, and remembers the language. Original screenshot pixels are unchanged. Quotation translations must not masquerade as English interviews.
 
-## Sources and boundaries
+## Executable social intake (1.1)
 
-Use only task-authorized material. Current platform routing focuses on WeChat Moments, Douyin, Xiaohongshu, and Bilibili. International-platform intake is deferred. A platform guide is not a bundled login, crawler, or promise of automatic full-account access. Availability depends on the host’s connectors, existing logins, exports, and authorization.
+`annual-footprints/scripts/collect_sources.py` implements environment detection, isolated dependency setup, login orchestration, owner checks, annual filtering, checkpointing and export. It uses Agent WeChat 4.3.0 for the owner's Moments album (Node ≥24.16), and OpenCLI 2.1.0 for Xiaohongshu, Douyin and Bilibili (Node ≥20.18.1). These optional third-party backends are installed into a private workspace, not bundled into the skill ZIP.
 
-Included scripts clean existing offline Moments exports, normalize social records, merge updates, and render the annual. They do not extract WeChat keys, modify a client signature, read other people’s comments or private messages, or scan an entire disk. A cache is not a complete year. Private editions and explicitly approved sharing editions are separate; translations are filtered after sharing projection so hidden private text cannot ride inside a script.
+```bash
+python3 annual-footprints/scripts/collect_sources.py --workspace /path/to/private-annual doctor
+```
+
+Moments supports album pagination and media downloads. Xiaohongshu matches creator note IDs against a confirmed own profile before reading available full notes and media. Douyin currently collects published-work descriptions and dates, not transcripts or videos. Bilibili collects own uploaded videos, descriptions and covers, not dynamics, articles or subtitles.
+
+First-time QR approval, browser-extension permissions and any CAPTCHA remain with the user. A separate Agent WeChat login can affect another desktop sign-in. No official WeChat profile attachment, key extraction, client patching, chat reading or interaction commands are used by this collector. A new client's visible history is not necessarily a full year. Short web lists are never treated as complete coverage.
+
+**Validation status:** real pinned-package installation and command checks, plus a four-platform simulated protocol test, passed. End-to-end collection against all four real owner accounts has not been performed. See [intake guide (中文)](annual-footprints/references/platform-collection.md), [validation details (中文)](docs/collection-validation.md) and [third-party dependencies](THIRD_PARTY.md).
+
+Existing authorized exports remain supported without a new login. International-platform intake is deferred. Failed sources retain checkpoints and do not block other editorial work. Private and explicitly approved sharing editions remain separate.
 
 ## Run the fictional demo
 

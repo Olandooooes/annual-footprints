@@ -62,6 +62,11 @@ def verify(skill):
         document = (work/'own/index.html').read_text(encoding='utf-8')
         assert issue['title'] in document and 'data-language="en"' in document
         assert (work/'own/review.md').is_file()
+    if (skill/'scripts/collect_sources.py').exists():
+        with tempfile.TemporaryDirectory(prefix='annual-intake-check-') as temp:
+            result=subprocess.run([sys.executable,str(skill/'scripts/collect_sources.py'),'--workspace',str(Path(temp)/'private'),'doctor','--offline'],capture_output=True,text=True)
+            if result.returncode or 'providers' not in json.loads(result.stdout):
+                raise ValueError('Packaged collector offline preflight failed')
     print('PASS: installed resources, offline bilingual demo, separate fictional issue and translation export.')
     print('Temporary outputs removed. Host discovery and visual inspection are separate checks.')
 

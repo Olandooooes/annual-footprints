@@ -9,3 +9,11 @@ selected-media/
 evidence.json
 issue.json
 .env
+
+# Private network intake state and temporary authentication artifacts
+runtime/
+sources/
+annual-records.json
+checkpoint.json
+wechat-login*.png
+.collection-lock/

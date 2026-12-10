@@ -8,6 +8,7 @@
 | 安装后做自己的第一本 | [第一次制作](first-issue.md) |
 | 准备照片、讲述和授权范围 | [材料准备](materials.md) |
 | 理解选题、采访、封面到交付 | [制作流程](workflow.md) |
+| 自动检查、登录并采集本人社交资料 | [平台采集](../annual-footprints/references/platform-collection.md) · [验证状态](collection-validation.md) |
 | 运行脚本、导出待译文字 | [命令参考](cli.md) |
 | 处理安装、照片、分页或翻译问题 | [常见问题](faq.md) |
 | 了解分享版与个人信息边界 | [隐私与分享](privacy.md) |
